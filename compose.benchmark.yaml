@@ -1,0 +1,5 @@
+services:
+  postgres:
+    command: ["postgres", "-c", "track_commit_timestamp=on"]
+  mosquitto:
+    ports: !reset []
