@@ -1,0 +1,8 @@
+backend/target/
+simulator/thermogrid-simulator
+.DS_Store
+benchmark-results/
+__pycache__/
+.env
+.env.*
+!.env.example

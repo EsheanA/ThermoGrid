@@ -1,0 +1,26 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/thermogrid
+    username: thermogrid
+    password: thermogrid
+    hikari:
+      data-source-properties:
+        reWriteBatchedInserts: true
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      fail-on-trailing-tokens: true
+
+thermogrid:
+  mqtt:
+    url: tcp://127.0.0.1:1883
+  ingestion:
+    mode: direct
+    queue-capacity: ${THERMOGRID_INGESTION_QUEUE_CAPACITY:256}
+    batch-size: ${THERMOGRID_INGESTION_BATCH_SIZE:16}
+    flush-ms: ${THERMOGRID_INGESTION_FLUSH_MS:2}
+    workers: 2
