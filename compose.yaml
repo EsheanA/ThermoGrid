@@ -1,0 +1,56 @@
+name: thermogrid
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: thermogrid
+      POSTGRES_USER: thermogrid
+      POSTGRES_PASSWORD: thermogrid
+    volumes:
+      - telemetry-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "thermogrid", "-d", "thermogrid"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./infra/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-q", "1", "-t", "thermogrid/health", "-n"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/thermogrid
+      THERMOGRID_MQTT_URL: tcp://mosquitto:1883
+      THERMOGRID_INGESTION_MODE: ${THERMOGRID_INGESTION_MODE:-direct}
+      THERMOGRID_INGESTION_QUEUE_CAPACITY: ${THERMOGRID_INGESTION_QUEUE_CAPACITY:-256}
+      THERMOGRID_INGESTION_BATCH_SIZE: ${THERMOGRID_INGESTION_BATCH_SIZE:-16}
+      THERMOGRID_INGESTION_FLUSH_MS: ${THERMOGRID_INGESTION_FLUSH_MS:-2}
+      THERMOGRID_INGESTION_WORKERS: ${THERMOGRID_INGESTION_WORKERS:-2}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+
+  simulator:
+    profiles: ["tools"]
+    build: ./simulator
+    environment:
+      THERMOGRID_MQTT_URL: tcp://mosquitto:1883
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+volumes:
+  telemetry-data:
